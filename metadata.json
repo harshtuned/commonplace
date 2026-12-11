@@ -1,0 +1,8 @@
+{
+  "name": "Commonplace",
+  "description": "An archival reflection journal pairing personal entries with tailored reflection questions, parallels from world history, and actionable guidance on what to do and avoid.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

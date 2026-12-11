@@ -1,0 +1,740 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() <= 254
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMood(val) {
+      return val is string
+        && val.size() <= 32
+        && val in ['', 'Crossroads', 'Contemplative', 'Challenged', 'Grateful', 'Determined', 'Uncertain'];
+    }
+
+    function isValidIdentityMode(val) {
+      return val is string
+        && val.size() <= 24
+        && val in ['anonymous', 'pen_name', 'display_name'];
+    }
+
+    function isValidGuidanceItem(item) {
+      return item is map
+        && item.keys().hasAll(['title', 'guidance'])
+        && item.keys().hasOnly(['title', 'guidance'])
+        && item.title is string
+        && item.title.size() > 0
+        && item.title.size() <= 120
+        && item.guidance is string
+        && item.guidance.size() > 0
+        && item.guidance.size() <= 500;
+    }
+
+    function isValidGuidanceList(listVal) {
+      return listVal is list
+        && listVal.size() <= 6
+        && (listVal.size() == 0 || isValidGuidanceItem(listVal[0]));
+    }
+
+    function isValidQuestionItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'prompt', 'answer'])
+        && item.keys().hasOnly(['id', 'prompt', 'answer'])
+        && item.id is string
+        && item.id.size() > 0
+        && item.id.size() <= 40
+        && item.prompt is string
+        && item.prompt.size() > 0
+        && item.prompt.size() <= 400
+        && item.answer is string
+        && item.answer.size() <= 2500;
+    }
+
+    function isValidQuestionsList(listVal) {
+      return listVal is list
+        && listVal.size() <= 6
+        && (listVal.size() == 0 || isValidQuestionItem(listVal[0]));
+    }
+
+    function isValidExploredFigures(listVal) {
+      return listVal is list
+        && listVal.size() <= 12
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() > 0 && listVal[0].size() <= 120));
+    }
+
+    function isValidJournalEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'title',
+          'content',
+          'mood',
+          'wordCount',
+          'hasReflection',
+          'reflectionSummary',
+          'historicalFigureName',
+          'historicalEra',
+          'historicalDiscipline',
+          'historicalSituation',
+          'historicalResponse',
+          'historicalLesson',
+          'historicalQuote',
+          'historicalQuoteContext',
+          'whatToDo',
+          'whatNotToDo',
+          'reflectionQuestions',
+          'exploredFigures',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'title',
+          'content',
+          'mood',
+          'wordCount',
+          'hasReflection',
+          'reflectionSummary',
+          'historicalFigureName',
+          'historicalEra',
+          'historicalDiscipline',
+          'historicalSituation',
+          'historicalResponse',
+          'historicalLesson',
+          'historicalQuote',
+          'historicalQuoteContext',
+          'whatToDo',
+          'whatNotToDo',
+          'reflectionQuestions',
+          'exploredFigures',
+          'isShared',
+          'authorIdentityMode',
+          'authorPenName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() <= 160
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 12000
+        && isValidMood(data.mood)
+        && data.wordCount is int
+        && data.wordCount >= 0
+        && data.wordCount <= 5000
+        && data.hasReflection is bool
+        && data.reflectionSummary is string
+        && data.reflectionSummary.size() <= 600
+        && data.historicalFigureName is string
+        && data.historicalFigureName.size() <= 120
+        && data.historicalEra is string
+        && data.historicalEra.size() <= 80
+        && data.historicalDiscipline is string
+        && data.historicalDiscipline.size() <= 80
+        && data.historicalSituation is string
+        && data.historicalSituation.size() <= 1600
+        && data.historicalResponse is string
+        && data.historicalResponse.size() <= 1800
+        && data.historicalLesson is string
+        && data.historicalLesson.size() <= 600
+        && data.historicalQuote is string
+        && data.historicalQuote.size() <= 500
+        && data.historicalQuoteContext is string
+        && data.historicalQuoteContext.size() <= 240
+        && isValidGuidanceList(data.whatToDo)
+        && isValidGuidanceList(data.whatNotToDo)
+        && isValidQuestionsList(data.reflectionQuestions)
+        && isValidExploredFigures(data.exploredFigures)
+        && (!('isShared' in data) || data.isShared is bool)
+        && (!('authorIdentityMode' in data) || isValidIdentityMode(data.authorIdentityMode))
+        && (!('authorPenName' in data) || (data.authorPenName is string && data.authorPenName.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityEntry(data) {
+      return data.keys().hasAll([
+          'authorUid',
+          'authorLabel',
+          'visibility',
+          'title',
+          'content',
+          'mood',
+          'wordCount',
+          'historicalFigureName',
+          'historicalEra',
+          'resonanceCount',
+          'noteCount',
+          'lastNoteId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid',
+          'authorLabel',
+          'visibility',
+          'title',
+          'content',
+          'mood',
+          'wordCount',
+          'historicalFigureName',
+          'historicalEra',
+          'resonanceCount',
+          'noteCount',
+          'lastNoteId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.authorUid is string
+        && data.authorUid.size() > 0
+        && data.authorUid.size() <= 128
+        && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorLabel is string
+        && data.authorLabel.size() >= 1
+        && data.authorLabel.size() <= 60
+        && data.visibility is string
+        && data.visibility == 'public'
+        && data.title is string
+        && data.title.size() <= 160
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 12000
+        && isValidMood(data.mood)
+        && data.wordCount is int
+        && data.wordCount >= 0
+        && data.wordCount <= 5000
+        && data.historicalFigureName is string
+        && data.historicalFigureName.size() <= 120
+        && data.historicalEra is string
+        && data.historicalEra.size() <= 80
+        && data.resonanceCount is int
+        && data.resonanceCount >= 0
+        && data.noteCount is int
+        && data.noteCount >= 0
+        && data.lastNoteId is string
+        && data.lastNoteId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEncouragingNote(data) {
+      return data.keys().hasAll(['authorUid', 'authorLabel', 'body', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['authorUid', 'authorLabel', 'body', 'visibility', 'appreciationCount', 'createdAt'])
+        && data.authorUid is string
+        && data.authorUid.size() > 0
+        && data.authorUid.size() <= 128
+        && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorLabel is string
+        && data.authorLabel.size() >= 1
+        && data.authorLabel.size() <= 60
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 500
+        && data.visibility is string
+        && data.visibility == 'public'
+        && (!('appreciationCount' in data) || (data.appreciationCount is int && data.appreciationCount >= 0))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityNotification(data, userId) {
+      return data.keys().hasAll([
+          'recipientUid',
+          'actorUid',
+          'actorLabel',
+          'type',
+          'entryId',
+          'noteId',
+          'entryTitle',
+          'noteExcerpt',
+          'isRead',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'recipientUid',
+          'actorUid',
+          'actorLabel',
+          'type',
+          'entryId',
+          'noteId',
+          'entryTitle',
+          'noteExcerpt',
+          'isRead',
+          'createdAt'
+        ])
+        && data.recipientUid is string
+        && data.recipientUid == userId
+        && data.recipientUid.size() > 0
+        && data.recipientUid.size() <= 128
+        && data.recipientUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.actorUid is string
+        && data.actorUid.size() > 0
+        && data.actorUid.size() <= 128
+        && data.actorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.actorLabel is string
+        && data.actorLabel.size() >= 1
+        && data.actorLabel.size() <= 60
+        && data.type is string
+        && data.type in ['resonance', 'encouraging_note', 'note_appreciated']
+        && isValidId(data.entryId)
+        && data.noteId is string
+        && data.noteId.size() <= 128
+        && data.entryTitle is string
+        && data.entryTitle.size() <= 160
+        && data.noteExcerpt is string
+        && data.noteExcerpt.size() <= 160
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /users/{userId} (Owner-Only Private Profile with PII)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /users/{userId}/entries/{entryId} (Journal Entries)
+      // -----------------------------------------------------------------------
+      match /entries/{entryId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && existing().uid == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidJournalEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidJournalEntry(incoming(), userId)
+          && existing().uid == request.auth.uid
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Edit Journal Entry Text & Sharing Preferences
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'content',
+              'mood',
+              'wordCount',
+              'isShared',
+              'authorIdentityMode',
+              'authorPenName',
+              'updatedAt'
+            ])
+            ||
+            // Action 2: Apply Full Reflection Brief
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'hasReflection',
+              'reflectionSummary',
+              'historicalFigureName',
+              'historicalEra',
+              'historicalDiscipline',
+              'historicalSituation',
+              'historicalResponse',
+              'historicalLesson',
+              'historicalQuote',
+              'historicalQuoteContext',
+              'whatToDo',
+              'whatNotToDo',
+              'reflectionQuestions',
+              'exploredFigures',
+              'updatedAt'
+            ])
+            ||
+            // Action 3: Swap Historical Parallel (Preserves Reflection Answers)
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'historicalFigureName',
+              'historicalEra',
+              'historicalDiscipline',
+              'historicalSituation',
+              'historicalResponse',
+              'historicalLesson',
+              'historicalQuote',
+              'historicalQuoteContext',
+              'whatToDo',
+              'whatNotToDo',
+              'exploredFigures',
+              'updatedAt'
+            ])
+            ||
+            // Action 4: Save User Answers to Reflection Questions
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'reflectionQuestions',
+              'updatedAt'
+            ])
+          )
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && existing().uid == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /users/{userId}/notifications/{notificationId}
+      // -----------------------------------------------------------------------
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && existing().recipientUid == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && isValidId(userId)
+          && existing().recipientUid == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && isValidCommunityNotification(incoming(), userId)
+          && incoming().actorUid == request.auth.uid
+          && incoming().actorUid != userId
+          && incoming().isRead == false
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && exists(/databases/$(database)/documents/communityEntries/$(incoming().entryId))
+          && get(/databases/$(database)/documents/communityEntries/$(incoming().entryId)).data.visibility == 'public'
+          && (
+            (
+              incoming().type in ['resonance', 'encouraging_note']
+              && get(/databases/$(database)/documents/communityEntries/$(incoming().entryId)).data.authorUid == userId
+            )
+            ||
+            (
+              incoming().type == 'note_appreciated'
+              && isValidId(incoming().noteId)
+              && exists(/databases/$(database)/documents/communityEntries/$(incoming().entryId)/notes/$(incoming().noteId))
+              && get(/databases/$(database)/documents/communityEntries/$(incoming().entryId)/notes/$(incoming().noteId)).data.authorUid == userId
+            )
+          );
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && isValidCommunityNotification(incoming(), userId)
+          && existing().recipientUid == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+          && incoming().isRead == true;
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(notificationId)
+          && existing().recipientUid == request.auth.uid;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /communityEntries/{entryId} (Opt-in Public Shared Folios)
+    // -------------------------------------------------------------------------
+    match /communityEntries/{entryId} {
+      allow get: if isVerifiedUser()
+        && isValidId(entryId)
+        && (resource == null || existing().visibility == 'public');
+
+      allow list: if isVerifiedUser()
+        && existing().visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidCommunityEntry(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().resonanceCount == 0
+        && incoming().noteCount == 0
+        && incoming().lastNoteId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/entries/$(entryId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidCommunityEntry(incoming())
+        && existing().visibility == 'public'
+        && incoming().authorUid == existing().authorUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Author edits shared folio content, attribution, or reflection metadata
+          (
+            existing().authorUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorLabel',
+              'title',
+              'content',
+              'mood',
+              'wordCount',
+              'historicalFigureName',
+              'historicalEra',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Atomic Resonance Counter (+1/-1 coupled with resonances/{auth.uid})
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['resonanceCount', 'updatedAt'])
+            && (
+              (
+                incoming().resonanceCount == existing().resonanceCount + 1
+                && !exists(/databases/$(database)/documents/communityEntries/$(entryId)/resonances/$(request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/communityEntries/$(entryId)/resonances/$(request.auth.uid))
+              )
+              ||
+              (
+                incoming().resonanceCount == existing().resonanceCount - 1
+                && exists(/databases/$(database)/documents/communityEntries/$(entryId)/resonances/$(request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/communityEntries/$(entryId)/resonances/$(request.auth.uid))
+              )
+            )
+          )
+          ||
+          // Action 3: Atomic Encouraging Note Counter (+1/-1 coupled with notes/{lastNoteId})
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['noteCount', 'lastNoteId', 'updatedAt'])
+            && isValidId(incoming().lastNoteId)
+            && (
+              (
+                incoming().noteCount == existing().noteCount + 1
+                && !exists(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(incoming().lastNoteId))
+                && existsAfter(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(incoming().lastNoteId))
+              )
+              ||
+              (
+                incoming().noteCount == existing().noteCount - 1
+                && exists(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(incoming().lastNoteId))
+                && !existsAfter(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(incoming().lastNoteId))
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(entryId)
+        && existing().authorUid == request.auth.uid;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /communityEntries/{entryId}/resonances/{userId}
+      // -----------------------------------------------------------------------
+      match /resonances/{userId} {
+        allow get: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidId(userId);
+
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidId(userId)
+          && incoming().keys().hasAll(['uid', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'createdAt'])
+          && incoming().uid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityEntries/$(entryId))
+          && get(/databases/$(database)/documents/communityEntries/$(entryId)).data.visibility == 'public'
+          && getAfter(/databases/$(database)/documents/communityEntries/$(entryId)).data.resonanceCount
+            == get(/databases/$(database)/documents/communityEntries/$(entryId)).data.resonanceCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidId(userId)
+          && existing().uid == request.auth.uid
+          && exists(/databases/$(database)/documents/communityEntries/$(entryId))
+          && getAfter(/databases/$(database)/documents/communityEntries/$(entryId)).data.resonanceCount
+            == get(/databases/$(database)/documents/communityEntries/$(entryId)).data.resonanceCount - 1;
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /communityEntries/{entryId}/notes/{noteId}
+      // -----------------------------------------------------------------------
+      match /notes/{noteId} {
+        allow get: if isVerifiedUser()
+          && isValidId(entryId)
+          && isValidId(noteId)
+          && existing().visibility == 'public';
+
+        allow list: if isVerifiedUser()
+          && isValidId(entryId)
+          && existing().visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(entryId)
+          && isValidId(noteId)
+          && isValidEncouragingNote(incoming())
+          && incoming().authorUid == request.auth.uid
+          && incoming().appreciationCount == 0
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityEntries/$(entryId))
+          && get(/databases/$(database)/documents/communityEntries/$(entryId)).data.visibility == 'public'
+          && getAfter(/databases/$(database)/documents/communityEntries/$(entryId)).data.noteCount
+            == get(/databases/$(database)/documents/communityEntries/$(entryId)).data.noteCount + 1
+          && getAfter(/databases/$(database)/documents/communityEntries/$(entryId)).data.lastNoteId == noteId;
+
+        allow update: if isVerifiedUser()
+          && isValidId(entryId)
+          && isValidId(noteId)
+          && isValidEncouragingNote(incoming())
+          && existing().visibility == 'public'
+          && incoming().authorUid == existing().authorUid
+          && incoming().authorLabel == existing().authorLabel
+          && incoming().body == existing().body
+          && incoming().visibility == existing().visibility
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['appreciationCount'])
+          && exists(/databases/$(database)/documents/communityEntries/$(entryId))
+          && (
+            (
+              incoming().appreciationCount
+                == ((!('appreciationCount' in existing()) ? 0 : existing().appreciationCount) + 1)
+              && !exists(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)/appreciations/$(request.auth.uid))
+              && existsAfter(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)/appreciations/$(request.auth.uid))
+            )
+            ||
+            (
+              incoming().appreciationCount
+                == ((!('appreciationCount' in existing()) ? 0 : existing().appreciationCount) - 1)
+              && exists(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)/appreciations/$(request.auth.uid))
+              && !existsAfter(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)/appreciations/$(request.auth.uid))
+            )
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(entryId)
+          && isValidId(noteId)
+          && exists(/databases/$(database)/documents/communityEntries/$(entryId))
+          && (
+            existing().authorUid == request.auth.uid
+            || get(/databases/$(database)/documents/communityEntries/$(entryId)).data.authorUid == request.auth.uid
+          )
+          && getAfter(/databases/$(database)/documents/communityEntries/$(entryId)).data.noteCount
+            == get(/databases/$(database)/documents/communityEntries/$(entryId)).data.noteCount - 1
+          && getAfter(/databases/$(database)/documents/communityEntries/$(entryId)).data.lastNoteId == noteId;
+
+        // ---------------------------------------------------------------------
+        // Subcollection: /communityEntries/{entryId}/notes/{noteId}/appreciations/{userId}
+        // ---------------------------------------------------------------------
+        match /appreciations/{userId} {
+          allow get: if isOwner(userId)
+            && isValidId(entryId)
+            && isValidId(noteId)
+            && isValidId(userId);
+
+          allow list: if false;
+
+          allow create: if isOwner(userId)
+            && isValidId(entryId)
+            && isValidId(noteId)
+            && isValidId(userId)
+            && incoming().keys().hasAll(['uid', 'createdAt'])
+            && incoming().keys().hasOnly(['uid', 'createdAt'])
+            && incoming().uid == request.auth.uid
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId))
+            && get(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)).data.visibility == 'public'
+            && getAfter(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)).data.appreciationCount
+              == ((!('appreciationCount' in get(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)).data)
+                ? 0
+                : get(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)).data.appreciationCount) + 1);
+
+          allow update: if false;
+
+          allow delete: if isOwner(userId)
+            && isValidId(entryId)
+            && isValidId(noteId)
+            && isValidId(userId)
+            && existing().uid == request.auth.uid
+            && exists(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId))
+            && getAfter(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)).data.appreciationCount
+              == (get(/databases/$(database)/documents/communityEntries/$(entryId)/notes/$(noteId)).data.appreciationCount - 1);
+        }
+      }
+    }
+  }
+}

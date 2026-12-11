@@ -1,0 +1,473 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated journal owner profile document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user ID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name from Google profile."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "User email address stored privately under owner-only access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "A personal journal entry paired with its structured reflection questions, historical parallel, actionable do/don't guidance, and optional community sharing metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Entry title written by the user or suggested during reflection."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000,
+          "description": "Full text of the user's journal entry."
+        },
+        "mood": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["", "Crossroads", "Contemplative", "Challenged", "Grateful", "Determined", "Uncertain"],
+          "description": "Optional context or emotional lens for the entry."
+        },
+        "wordCount": {
+          "type": "integer",
+          "description": "Computed word count of the entry content (0 to 5000)."
+        },
+        "hasReflection": {
+          "type": "boolean",
+          "description": "Whether a structured reflection brief has been generated."
+        },
+        "reflectionSummary": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Concise synthesis of the central theme in the entry."
+        },
+        "historicalFigureName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Name of the historical figure who faced an analogous moment."
+        },
+        "historicalEra": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Era and historical setting (e.g., 170 CE · Roman Empire)."
+        },
+        "historicalDiscipline": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Domain or walk of life of the historical figure."
+        },
+        "historicalSituation": {
+          "type": "string",
+          "maxLength": 1600,
+          "description": "Account of the similar predicament faced by the historical figure."
+        },
+        "historicalResponse": {
+          "type": "string",
+          "maxLength": 1800,
+          "description": "How the historical figure navigated or dealt with the situation."
+        },
+        "historicalLesson": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Enduring principle distilled from the historical episode."
+        },
+        "historicalQuote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Attributed quotation or recorded principle from the historical figure."
+        },
+        "historicalQuoteContext": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Work, letter, or historical context for the quotation."
+        },
+        "whatToDo": {
+          "type": "array",
+          "description": "Up to 6 actionable guidance items ({ title, guidance })."
+        },
+        "whatNotToDo": {
+          "type": "array",
+          "description": "Up to 6 pitfalls to avoid ({ title, guidance })."
+        },
+        "reflectionQuestions": {
+          "type": "array",
+          "description": "Up to 6 reflective questions with inline user answers ({ id, prompt, answer })."
+        },
+        "exploredFigures": {
+          "type": "array",
+          "description": "Up to 12 names of historical figures previously surfaced for this entry."
+        },
+        "isShared": {
+          "type": "boolean",
+          "description": "Optional flag indicating whether this private entry is currently shared to the Community reading room."
+        },
+        "authorIdentityMode": {
+          "type": "string",
+          "enum": ["anonymous", "pen_name", "display_name"],
+          "description": "Optional author attribution preference when shared to Community."
+        },
+        "authorPenName": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional pen name stored for Community attribution."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "content",
+        "mood",
+        "wordCount",
+        "hasReflection",
+        "reflectionSummary",
+        "historicalFigureName",
+        "historicalEra",
+        "historicalDiscipline",
+        "historicalSituation",
+        "historicalResponse",
+        "historicalLesson",
+        "historicalQuote",
+        "historicalQuoteContext",
+        "whatToDo",
+        "whatNotToDo",
+        "reflectionQuestions",
+        "exploredFigures",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityEntry": {
+      "title": "CommunityEntry",
+      "description": "Opt-in publicly shared journal entry displayed in the Community reading room and used for kindred-entry matching. Contains no PII or private reflection answers.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the sharing author."
+        },
+        "authorLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Chosen public attribution label (Anonymous Writer, Pen Name, or Display Name)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Explicit public visibility marker enforced on list/get queries."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Public title of the shared journal folio."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000,
+          "description": "Shared journal entry text."
+        },
+        "mood": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["", "Crossroads", "Contemplative", "Challenged", "Grateful", "Determined", "Uncertain"],
+          "description": "Optional context lens."
+        },
+        "wordCount": {
+          "type": "integer",
+          "description": "Computed word count (0 to 5000)."
+        },
+        "historicalFigureName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional name of linked historical parallel figure."
+        },
+        "historicalEra": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional era of linked historical parallel."
+        },
+        "resonanceCount": {
+          "type": "integer",
+          "description": "Atomically maintained count of user resonances (>= 0)."
+        },
+        "noteCount": {
+          "type": "integer",
+          "description": "Atomically maintained count of encouraging notes (>= 0)."
+        },
+        "lastNoteId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "ID of the note created or deleted in the latest atomic noteCount batch."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when first published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorLabel",
+        "visibility",
+        "title",
+        "content",
+        "mood",
+        "wordCount",
+        "historicalFigureName",
+        "historicalEra",
+        "resonanceCount",
+        "noteCount",
+        "lastNoteId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityResonance": {
+      "title": "CommunityResonance",
+      "description": "Deterministic per-user resonance marker preventing duplicate resonances.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID matching the document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user resonated."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "EncouragingNote": {
+      "title": "EncouragingNote",
+      "description": "Brief encouraging community note left on a shared journal folio.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the note writer."
+        },
+        "authorLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Chosen attribution label for the note."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Encouraging note text (1 to 500 characters)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Explicit public visibility marker enforced on list/get queries."
+        },
+        "appreciationCount": {
+          "type": "integer",
+          "description": "Atomically maintained count of reader appreciations (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when note was posted."
+        }
+      },
+      "required": ["authorUid", "authorLabel", "body", "visibility", "createdAt"]
+    },
+    "NoteAppreciation": {
+      "title": "NoteAppreciation",
+      "description": "Deterministic per-user appreciation marker on an encouraging note.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated reader UID matching the document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when reader appreciated the note."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "CommunityNotification": {
+      "title": "CommunityNotification",
+      "description": "Private real-time community interaction notice delivered to a user's inbox.",
+      "type": "object",
+      "properties": {
+        "recipientUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Recipient Firebase Auth UID matching the parent user document."
+        },
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated actor UID who triggered the interaction (must differ from recipientUid)."
+        },
+        "actorLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Privacy-safe attribution label shown in the notification."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["resonance", "encouraging_note", "note_appreciated"],
+          "description": "Category of community interaction."
+        },
+        "entryId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target public community entry ID."
+        },
+        "noteId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Associated encouraging note ID (required for note_appreciated)."
+        },
+        "entryTitle": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Snapshot title of the referenced shared folio."
+        },
+        "noteExcerpt": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Brief excerpt of the encouraging note, if applicable."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Whether the recipient has read the notification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when notification was created."
+        }
+      },
+      "required": [
+        "recipientUid",
+        "actorUid",
+        "actorLabel",
+        "type",
+        "entryId",
+        "noteId",
+        "entryTitle",
+        "noteExcerpt",
+        "isRead",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-only private profile document for each authenticated journal user."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/JournalEntry"
+      },
+      "description": "Owner-only subcollection storing personal journal entries, historical parallels, reflection questions, and saved user answers."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityNotification"
+      },
+      "description": "Recipient-owned private community notifications created when other writers resonate, leave an encouraging note, or appreciate a note."
+    },
+    "/communityEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityEntry"
+      },
+      "description": "Opt-in shared community journal folios readable by verified authenticated users."
+    },
+    "/communityEntries/{entryId}/resonances/{userId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityResonance"
+      },
+      "description": "Deterministic per-user resonance documents atomically coupled with communityEntries.resonanceCount."
+    },
+    "/communityEntries/{entryId}/notes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/EncouragingNote"
+      },
+      "description": "Public encouraging notes atomically coupled with communityEntries.noteCount and ranked descending by appreciationCount."
+    },
+    "/communityEntries/{entryId}/notes/{noteId}/appreciations/{userId}": {
+      "schema": {
+        "$ref": "#/entities/NoteAppreciation"
+      },
+      "description": "Deterministic per-user note appreciation markers atomically coupled with notes.appreciationCount."
+    }
+  }
+}

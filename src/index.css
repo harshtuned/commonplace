@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Lora", Georgia, "Times New Roman", serif;
+  --font-mono: "Courier Prime", "Courier New", Courier, monospace;
+
+  --color-paper: #F3EBD8;
+  --color-vellum: #F8F3E6;
+  --color-parchment: #EAE0C8;
+  --color-aged: #DFD2B5;
+  --color-rule: #C4B292;
+  --color-rule-dark: #8C785A;
+  --color-ink: #261C15;
+  --color-ink-soft: #433529;
+  --color-sepia-muted: #615040;
+  --color-wax: #7C2D26;
+  --color-wax-hover: #5E201A;
+  --color-pine: #254A33;
+  --color-oxblood: #7A1F2B;
+  --color-brass: #8C6A2F;
+}
+
+@layer base {
+  html {
+    background-color: #F3EBD8;
+    color: #261C15;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #F3EBD8;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(255, 250, 240, 0.55) 0%, rgba(223, 210, 181, 0.25) 70%, rgba(166, 146, 114, 0.22) 100%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+    background-attachment: fixed;
+    color: #261C15;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #7C2D26;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.tabular-meta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Classic antique double printer's rule */
+.double-rule-b {
+  border-bottom: 3px double #9E8A6B;
+}
+
+.double-rule-t {
+  border-top: 3px double #9E8A6B;
+}
+
+.double-rule-y {
+  border-top: 3px double #9E8A6B;
+  border-bottom: 3px double #9E8A6B;
+}
+
+/* Antique folio frame with subtle inner inset hairline */
+.vintage-folio {
+  background-color: #F8F3E6;
+  border: 1px solid #B8A482;
+  box-shadow:
+    inset 0 0 0 3px #F8F3E6,
+    inset 0 0 0 4px #D9CCA9,
+    0 2px 10px rgba(38, 28, 21, 0.06);
+}
+
+.vintage-folio-deep {
+  background-color: #EDE3CC;
+  border: 1px solid #AE9976;
+  box-shadow:
+    inset 0 0 0 3px #EDE3CC,
+    inset 0 0 0 4px #D2C2A1,
+    0 2px 10px rgba(38, 28, 21, 0.06);
+}
+
+/* Ruled vellum ledger writing paper (lines aligned cleanly beneath 16px Lora baseline) */
+.ruled-ledger {
+  background-color: #FAF5E8;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(166, 146, 114, 0.3) 31px,
+    rgba(166, 146, 114, 0.3) 32px
+  );
+  background-position: 0 12px;
+  background-attachment: local;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  line-height: 32px;
+}
+
+/* Letterpress tactile primary and secondary buttons */
+.btn-letterpress {
+  background-color: #7C2D26;
+  color: #FAF5E8;
+  border: 1px solid #571D18;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 230, 0.2),
+    0 2px 0 #461611;
+  transition: background-color 150ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.btn-letterpress:hover:not(:disabled) {
+  background-color: #63221C;
+}
+
+.btn-letterpress:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 230, 0.12),
+    0 1px 0 #461611;
+}
+
+.btn-parchment {
+  background-color: #F8F3E6;
+  color: #261C15;
+  border: 1px solid #A69272;
+  box-shadow: 0 1px 0 #C7B697;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.btn-parchment:hover:not(:disabled) {
+  border-color: #7C2D26;
+  color: #7C2D26;
+  background-color: #FAF6EC;
+}
+
+/* Classic book-press initial drop cap */
+.editorial-dropcap::first-letter {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 3.35rem;
+  font-weight: 600;
+  float: left;
+  line-height: 0.82;
+  padding-top: 0.22rem;
+  padding-right: 0.65rem;
+  padding-bottom: 0.1rem;
+  color: #7C2D26;
+}
+
+/* Custom vintage fountain pen cursor on desktop fine pointers */
+html.pen-cursor-active,
+html.pen-cursor-active * {
+  cursor: none !important;
+}
