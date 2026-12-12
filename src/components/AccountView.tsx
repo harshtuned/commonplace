@@ -1,15 +1,23 @@
 import React from 'react';
-import { LogOut } from 'lucide-react';
+import { BookOpen, LogOut } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { JournalEntry } from '../types/journal';
 
 interface AccountViewProps {
   user: User;
   entries: JournalEntry[];
+  effects3DEnabled: boolean;
+  onToggleEffects3D: () => void;
   onSignOut: () => void;
 }
 
-export function AccountView({ user, entries, onSignOut }: AccountViewProps) {
+export function AccountView({
+  user,
+  entries,
+  effects3DEnabled,
+  onToggleEffects3D,
+  onSignOut,
+}: AccountViewProps) {
   const reflectedCount = entries.filter((e) => e.hasReflection).length;
   const uniqueFigures = new Set(
     entries
@@ -50,6 +58,24 @@ export function AccountView({ user, entries, onSignOut }: AccountViewProps) {
               <dd className="sm:col-span-2 text-sm text-[#433529] leading-relaxed">
                 All entries, reflection briefs, and follow-up notes are stored in your private cloud
                 collection and accessible only when signed in as you.
+              </dd>
+            </div>
+            <div className="py-4 grid grid-cols-1 sm:grid-cols-3 gap-2 items-start">
+              <dt className="tabular-meta text-xs text-[#615040] sm:pt-1">3D page effects</dt>
+              <dd className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <span className="text-sm text-[#433529] leading-relaxed">
+                  Light, translucent parchment pages drifting slowly across the page and catching a
+                  diagonal breeze whenever you scroll.
+                </span>
+                <button
+                  type="button"
+                  onClick={onToggleEffects3D}
+                  aria-pressed={effects3DEnabled}
+                  className="btn-parchment inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 self-start sm:self-center"
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{effects3DEnabled ? '3D Pages: On' : '3D Pages: Off'}</span>
+                </button>
               </dd>
             </div>
           </dl>

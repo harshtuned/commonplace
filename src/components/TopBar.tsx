@@ -41,7 +41,7 @@ export function TopBar({
   ];
 
   return (
-    <header className="sticky top-0 z-30 double-rule-b bg-[#EFE6D1]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 double-rule-b bg-[#EFE6D1]/98">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Single text element vintage masthead wordmark */}
         <button

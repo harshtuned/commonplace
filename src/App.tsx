@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TopBar } from './components/TopBar';
@@ -11,6 +12,7 @@ import { CommunityView } from './components/CommunityView';
 import { AccountView } from './components/AccountView';
 import { PenCursor } from './components/PenCursor';
 import { LiveNotificationToast } from './components/LiveNotificationToast';
+import { FloatingPagesOverlay } from './components/FloatingPagesOverlay';
 import {
   applyReflectionToEntry,
   createJournalEntry,
@@ -51,8 +53,42 @@ interface MatchRecord {
   checked: boolean;
 }
 
+const EFFECTS_3D_STORAGE_KEY = 'commonplace_3d_effects';
+
+function getInitial3DEffectsPreference(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const saved = window.localStorage.getItem(EFFECTS_3D_STORAGE_KEY);
+    if (saved === 'true') return true;
+    if (saved === 'false') return false;
+  } catch {
+    // Ignore storage access errors in restricted frames
+  }
+  try {
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return true;
+  }
+}
+
 function CommonplaceShell() {
   const { user, authReady, signingIn, authError, signInWithGoogle, signOutUser } = useAuth();
+
+  const [effects3DEnabled, setEffects3DEnabled] = useState<boolean>(() =>
+    getInitial3DEffectsPreference()
+  );
+
+  const handleToggleEffects3D = useCallback(() => {
+    setEffects3DEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(EFFECTS_3D_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
+  }, []);
 
   const [activeView, setActiveView] = useState<AppView>('write');
   const [entries, setEntries] = useState<JournalEntry[]>([]);
@@ -676,6 +712,8 @@ function CommonplaceShell() {
 
   return (
     <div className="min-h-screen text-[#261C15] flex flex-col">
+      <FloatingPagesOverlay enabled={effects3DEnabled} />
+
       <TopBar
         isAuthenticated={Boolean(user)}
         activeView={activeView}
@@ -737,7 +775,10 @@ function CommonplaceShell() {
             onExploreAnotherParallel={handleExploreAnotherParallel}
             onSaveReflectionAnswers={handleSaveReflectionAnswers}
             onDeleteEntry={handleDeleteEntry}
-            onGoToArchive={() => setActiveView('archive')}
+            onGoToArchive={() => {
+              setActiveView('archive');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onOpenCommunityEntry={handleOpenCommunityEntryFromMatch}
             onRefreshMatches={() => {
               if (activeEntry) {
@@ -798,15 +839,28 @@ function CommonplaceShell() {
           <AccountView
             user={user}
             entries={entries}
+            effects3DEnabled={effects3DEnabled}
+            onToggleEffects3D={handleToggleEffects3D}
             onSignOut={() => void signOutUser()}
           />
         )}
       </div>
 
-      <footer className="double-rule-t bg-[#EFE6D1]/70 mt-16">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[#615040]">
-          <span className="font-editorial text-sm font-semibold text-[#261C15]">Commonplace</span>
-          <span className="italic">Personal reflection paired with world history</span>
+      <footer className="double-rule-t bg-[#EFE6D1]/85 mt-16">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-[#615040]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-editorial text-sm font-semibold text-[#261C15]">Commonplace</span>
+            <span className="italic">Personal reflection paired with world history</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleEffects3D}
+            aria-pressed={effects3DEnabled}
+            className="btn-parchment inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{effects3DEnabled ? '3D Pages: On' : '3D Pages: Off'}</span>
+          </button>
         </div>
       </footer>
 
